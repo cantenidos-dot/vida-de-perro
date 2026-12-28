@@ -1,0 +1,20 @@
+VIDA DE PERRO · materiales de otros autores
+
+El barrio, las casas, los personajes, Maddie, los carteles y la música están hechos para este juego. Lo que sigue es de otros autores, que lo comparten para usar libremente.
+
+MODELOS
+- Dominio público (CC0): Quaternius (perro, gente, autos, faroles, plantas).
+- Licencia Creative Commons Atribución 3.0 (https://creativecommons.org/licenses/by/3.0/deed.es), vía Poly Pizza, con cambios de color y tamaño: Poly by Google (auto rural, camioneta, gatos, hamaca, tobogán, subibaja, moto, scooter, bicicletas, aire acondicionado y tacho), iloem (auto cuadrado), Ev Amitay (banco), jeremy (sidra).
+
+TEXTURAS
+- Dominio público (CC0): Poly Haven (asfalto, tierra colorada, revoque, ladrillo, cemento, tejas, madera y chapa) y ambientCG (pasto y hojas de los árboles).
+
+SONIDOS
+- Dominio público (CC0), vía OpenGameArt: Almitory (fuegos y gente), rubberduck (estallidos), Wolfgang_ (grillos) y los pasos de autores de esa página.
+- La voz de Maddie es de perros de verdad, vía Freesound y recortada: el ladrido, de Cody, un caniche mini (MiscPractice), y los quejidos, de una caniche toy (GB01), los dos con licencia Creative Commons Atribución 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es); el gruñido, de una maltipoo (YUXUANZHAO, CC0).
+
+LETRAS
+- Lilita One, Nunito, Caveat, Great Vibes y Lobster Two (SIL Open Font License). En los dibujos de las paredes: Modak, de Ek Type (SIL Open Font License), y Permanent Marker, de Font Diner (Apache License 2.0).
+
+PROGRAMAS
+- three.js (licencia MIT). Librerías noble, de Paul Miller (licencia MIT), para guardar la partida cifrada en los servidores públicos de la red Nostr.
