@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Vida de Perro · quién entró</title>
+<style>
+:root { --fondo: #120e1c; --tarjeta: #1d1730; --linea: #33294d; --crema: #fff3dc; --suave: #b9a9c9; --oro: #ffc857; --rojo: #ff5d6c; --verde: #6ee7a8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--crema); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { padding: 18px 14px calc(40px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: .2px; } h1 span { color: var(--oro); }
+#estado { color: var(--suave); font-size: 14px; min-height: 21px; }
+.barra { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+button { font: inherit; color: var(--fondo); background: var(--oro); border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 700; min-height: 44px; cursor: pointer; }
+button:active { transform: scale(.97); } button:focus-visible, summary:focus-visible { outline: 3px solid var(--crema); outline-offset: 2px; }
+.aviso { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 16px; padding: 16px; color: var(--suave); }
+.quien { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 18px; padding: 16px; margin: 0 0 16px; }
+.quien h2 { margin: 0 0 4px; font-size: 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vivo { font-size: 12px; font-weight: 700; color: var(--fondo); background: var(--verde); border-radius: 999px; padding: 3px 10px; letter-spacing: .3px; }
+.sub { color: var(--suave); font-size: 14px; margin: 0 0 12px; }
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.dato { background: #251d3d; border-radius: 12px; padding: 10px 12px; } .dato b { display: block; font-size: 19px; color: var(--oro); font-variant-numeric: tabular-nums; } .dato span { font-size: 13px; color: var(--suave); }
+.dato.fuerte b { color: var(--rojo); }
+details { border-top: 1px solid var(--linea); } summary { cursor: pointer; padding: 12px 0; min-height: 44px; list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: baseline; } summary::-webkit-details-marker { display: none; }
+summary b { font-weight: 600; } summary small { color: var(--suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+summary::before { content: "▸"; color: var(--oro); margin-right: 2px; } details[open] > summary::before { content: "▾"; }
+ol { list-style: none; margin: 0 0 12px; padding: 0 0 0 4px; } li { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding: 3px 0; font-size: 15px; } li time { color: var(--suave); font-variant-numeric: tabular-nums; } li.clave { color: var(--oro); font-weight: 600; } li.mal { color: var(--rojo); }
+.pie { color: var(--suave); font-size: 13px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="barra"><div><h1>Vida de Perro · <span>quién entró</span></h1><div id="estado" role="status" aria-live="polite">Buscando…</div></div><button id="act" type="button">Actualizar</button></div>
+<main id="lista"></main>
+<p class="pie">Se actualiza solo cada medio minuto. Muestra lo que pasó dentro del juego desde que se agregó este registro: lo de antes no quedó anotado. Mientras alguien juega, los tiempos llegan con hasta medio minuto de atraso.</p>
+<script>
+(async () => {
+  const SERV = ['relay.damus.io', 'nos.lol', 'relay.primal.net', 'relay.snort.social', 'offchain.pub', 'relay.nostr.net', 'nostr.mom', 'purplerelay.com'];
+  const $ = id => document.getElementById(id), te = new TextEncoder(), td = new TextDecoder(), hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  const el = (t, txt, cl) => { const e = document.createElement(t); if (txt !== undefined && txt !== null) e.textContent = txt; if (cl) e.className = cl; return e; };
+  const m = /[#&?]dai-([\w-]{16,})/.exec(location.hash), prueba = /[?&]prueba/.test(location.search);
+  if (!m || !window.crypto || !crypto.subtle) { $('estado').textContent = ''; $('lista').append(el('p', 'Abrí esta página con tu link completo: el mismo del juego, con «panel.html» justo antes del #.', 'aviso')); $('act').hidden = true; return; }
+  const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s))), base = 'vida-de-perro|diario|' + (prueba ? 'prueba|' : '');
+  const canal = hex(await sha(base + 'canal|' + m[1])).slice(0, 40), llave = await crypto.subtle.importKey('raw', await sha(base + 'cifra|' + m[1]), 'AES-GCM', false, ['decrypt']);
+  const guardados = new Map();      // pubkey|d → { t, q }: se queda con el aviso más nuevo de cada visita
+  const abrir = async s => { try { const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, llave, b.slice(12)))); } catch (e) { return null; } };
+  const traer = () => new Promise(fin => { let faltan = SERV.length, contestan = 0; const pend = [], uno = () => { if (--faltan <= 0) Promise.all(pend).then(() => fin(contestan)); };
+    for (const h of SERV) { let w, listo = false; const cierra = () => { if (listo) return; listo = true; try { w.close(); } catch (e) {} uno(); }; try { w = new WebSocket('wss://' + h); } catch (e) { uno(); continue; } const t = setTimeout(cierra, 9000);
+      w.onopen = () => { try { w.send(JSON.stringify(['REQ', 'p', { kinds: [30078], '#t': ['vdp' + canal], limit: 1000 }])); } catch (e) {} };
+      w.onmessage = x => { let d; try { d = JSON.parse(x.data); } catch (e) { return; } if (d[0] === 'EVENT' && d[2] && typeof d[2].content === 'string') { const e = d[2], dd = (e.tags.find(q => q[0] === 'd') || [])[1] || '', k = e.pubkey + '|' + dd, v = guardados.get(k); if (!v || e.created_at > v.t) { const r = { t: e.created_at, q: v ? v.q : null, pub: e.pubkey }; guardados.set(k, r); pend.push(abrir(e.content).then(q => { if (q && guardados.get(k) === r) r.q = q; else if (!q && guardados.get(k) === r && !r.q) guardados.delete(k); })); } } else if (d[0] === 'EOSE') { contestan++; clearTimeout(t); cierra(); } };
+      w.onerror = () => { clearTimeout(t); cierra(); }; } });
+  // ---- cómo se dice cada cosa
+  const EST = { carga: 'Cargando el juego', titulo: 'Pantalla de inicio', presenta: 'Presentación de la familia', mesa: 'La mesa de Año Nuevo', pasando: 'Empieza la historia', calle: 'Perdida en la calle', final: 'Llega a casa', tarjeta: 'Pantalla final' };
+  const HOJA = { cSobre: 'El sobre', cPapel: 'La carta', cFinal: 'El final de la carta (la pregunta)', almanaque: 'Los hechos históricos' };
+  const BOT = { jugar: 'Jugar', seguir: 'Seguir', salir: 'Volver al inicio', denuevo: 'Empezar de nuevo', otra: 'Jugar de nuevo', otraC: 'Volver a jugar', tresT: 'Hechos históricos', tresB: 'Hechos históricos', cartaT: 'Volver a leer la carta', morder: 'Morderle la oreja', ladrar: 'Ladrar', pausa: 'Pausa', entrarB: 'Entrar con su usuario', crearB: 'Crear su usuario', cerrarC: 'Ahora no (usuario)', igualC: 'Jugar igual, sin usuario', listoC: 'Listo (usuario)', salirC: 'Cerrar la sesión', cuentaB: 'Usuario', cuentaM: 'Usuario', verClave: 'Ver la clave', sonidoB: 'Sonido', leerC: 'Leer la carta', proxC: 'Ver próxima página', soloC: 'Sólo leerla', vozC: 'Leerla con su voz', volC: 'Volver', respC: 'RESPONDER POR WHATSAPP', pregSi: 'Sí (cartel de confirmación)', pregNo: 'No (cartel de confirmación)', compartir: 'Compartir', mandar: 'Mandárselo a otro' };
+  const dos = n => String(n).padStart(2, '0'), hora = t => { const d = new Date(t); return dos(d.getHours()) + ':' + dos(d.getMinutes()) + ':' + dos(d.getSeconds()); }, dia = t => { const d = new Date(t), h = new Date(); return d.toDateString() === h.toDateString() ? 'hoy' : dos(d.getDate()) + '/' + dos(d.getMonth() + 1); };
+  const dur = s => { s = Math.round(s || 0); if (s < 60) return s + ' s'; const mi = Math.floor(s / 60), r = s % 60; if (mi < 60) return mi + ' min' + (r ? ' ' + r + ' s' : ''); return Math.floor(mi / 60) + ' h ' + (mi % 60) + ' min'; };
+  const suma = (q, f) => Object.entries(q.seg || {}).reduce((a, [k, v]) => a + (f(k) ? v : 0), 0), JUEGO = ['presenta', 'mesa', 'pasando', 'calle', 'final'];
+  const frase = (q, e) => { const [, que, dato, n] = e; switch (que) {
+    case 'abre': return ['Abrió el link (' + (q.d || '?') + ')', 'clave']; case 'usuario': return [dato ? 'Entró con el usuario «' + dato + '»' : 'Cerró la sesión del usuario', 'clave'];
+    case 'est': return [EST[dato] || dato, dato === 'final' || dato === 'tarjeta' ? 'clave' : '']; case 'pausa': return ['Pausa']; case 'sigue': return ['Siguió jugando']; case 'sale': return ['Salió de la pantalla (otra aplicación o pestaña)']; case 'vuelve': return ['Volvió'];
+    case 'carta': return ['SE ABRIÓ LA CARTA', 'clave']; case 'cierra': return ['Cerró la carta', 'clave']; case 'hoja': return ['Mira: ' + (HOJA[dato] || dato), 'clave'];
+    case 'hechos': { const h = String(dato).split(','); return ['Comió ' + h[0] + (h[0] === '1' ? ' cosa' : ' cosas') + (+h[1] ? ' · pasó lo de Beto' : '') + (+h[2] ? ' · le mordió la oreja a Pablo' : '') + (+h[3] ? ' · ' + h[3] + ' sustos grandes' : '')]; }
+    case 'veces': return ['Terminó el juego (ya van ' + dato + ')', 'clave']; case 'perra': { const p = String(dato).split('|'); return ['La perra: ' + (p[0] || 'sin nombre') + (p[1] ? ', color ' + p[1] : '')]; }
+    case 'toca': return ['Tocó «' + (BOT[dato] || dato) + '»' + (n > 1 ? ' × ' + n : ''), dato === 'respC' ? 'clave' : '']; case 'cierra-pagina': return ['Cerró la página']; default: return [que + (dato !== undefined ? ' ' + dato : '')]; } };
+  const pintar = contestan => {
+    const ses = [...guardados.values()].filter(v => v.q && v.q.i && !v.q.x).map(v => ({ ...v.q, pub: v.pub })).sort((a, b) => b.i - a.i), lista = $('lista'), antes = lista.querySelector('details') ? new Set([...lista.querySelectorAll('details[open]')].map(d => d.dataset.s)) : null; lista.textContent = '';
+    $('estado').textContent = contestan ? `Actualizado a las ${hora(Date.now())} · ${ses.length} ${ses.length === 1 ? 'entrada' : 'entradas'}` : 'No pude conectarme. Fijate que tengas internet y tocá Actualizar.';
+    if (!ses.length) { if (contestan) lista.append(el('p', 'Todavía no entró nadie desde que se agregó este registro. Dejá esta página abierta: cuando alguien abra el juego, aparece acá.', 'aviso')); return; }
+    // el nombre de cada aparato: el usuario que alguna vez entró desde ahí (una visita sin usuario es del mismo teléfono)
+    const deAparato = new Map(); for (const q of ses) if (q.u && !deAparato.has(q.pub)) deAparato.set(q.pub, q.u);
+    const grupos = new Map(); for (const q of ses) { const u = q.u || deAparato.get(q.pub) || '', k = u ? 'u:' + u.trim().toLowerCase() : 'a:' + q.pub; if (!grupos.has(k)) grupos.set(k, { u, ses: [] }); grupos.get(k).ses.push(q); }
+    for (const g of grupos.values()) {
+      const S = g.ses, caja = el('section', null, 'quien'), h = el('h2', g.u || 'Sin usuario todavía'), ahora = Date.now(), ult = S[0], ue = ult.ev && ult.ev[ult.ev.length - 1], vivo = ahora - ult.f < 75000 && !(ue && (ue[1] === 'sale' || ue[1] === 'cierra-pagina'));
+      if (vivo) h.append(el('span', 'ESTÁ ADENTRO AHORA', 'vivo')); caja.append(h);
+      const pri = S[S.length - 1], cuenta = (que, dato) => S.reduce((a, q) => a + (q.ev || []).filter(e => e[1] === que && (dato === undefined || e[2] === dato)).reduce((b, e) => b + (que === 'toca' ? e[3] || 1 : 1), 0), 0), tot = f => S.reduce((a, q) => a + suma(q, f), 0);
+      caja.append(el('p', `${S.length} ${S.length === 1 ? 'entrada' : 'entradas'} · la primera ${dia(pri.i)} a las ${hora(pri.i)} · la última ${dia(ult.i)} a las ${hora(ult.i)} · desde ${[...new Set(S.map(q => q.d))].join(' y ')}`, 'sub'));
+      const datos = el('div', null, 'datos'), dato = (v, t, fuerte) => { const d = el('div', null, 'dato' + (fuerte ? ' fuerte' : '')); d.append(el('b', v), el('span', t)); datos.append(d); };
+      let perra = ''; for (const q of S) { const e = (q.ev || []).filter(x => x[1] === 'perra').pop(); if (e) { perra = e[2]; break; } } let veces = 0; for (const q of S) for (const e of q.ev || []) if (e[1] === 'veces') veces = Math.max(veces, +e[2] || 0);
+      dato(dur(S.reduce((a, q) => a + (q.a || 0), 0)), 'con el juego abierto'); dato(dur(tot(k => JUEGO.includes(k))), 'jugando'); dato(dur(tot(k => k === 'carta:cPapel')), 'leyendo la carta', true); dato(dur(tot(k => k === 'carta:cFinal')), 'en el final de la carta', true); dato(dur(tot(k => k === 'carta:almanaque')), 'en los hechos históricos');
+      dato(String(cuenta('est', 'final')), 'veces que llegó a casa'); dato(String(cuenta('carta')), 'veces que abrió la carta'); dato(String(Math.max(veces, cuenta('veces'))), 'veces que lo terminó'); dato(String(cuenta('toca', 'respC')), 'toques en «Responder por WhatsApp»', true);
+      if (perra) { const p = String(perra).split('|'); dato(p[0] || '—', 'la perra' + (p[1] ? ' · color ' + p[1] : '')); } caja.append(datos);
+      S.forEach((q, i) => { const d = el('details'), s = el('summary'), izq = el('b', `${dia(q.i)} ${hora(q.i)} · ${q.d || ''}`), fin = (q.ev || []).some(e => e[1] === 'carta') ? ' · abrió la carta' : ''; s.append(izq, el('small', dur(q.a || 0) + fin)); d.append(s); d.dataset.s = q.s; d.open = antes ? antes.has(q.s) : i === 0;      /* (al actualizarse solo, queda abierto lo que estabas mirando) */
+        const ol = el('ol'); for (const e of q.ev || []) { const [t, cl] = frase(q, e), li = el('li', null, cl || ''), ti = el('time', hora(q.i + e[0] * 1000)); li.append(ti, el('span', t)); ol.append(li); }
+        for (const e of q.err || []) { const li = el('li', null, 'mal'); li.append(el('time', hora(q.i + e[0] * 1000)), el('span', 'Problema en su teléfono: ' + e[1])); ol.append(li); }
+        const li = el('li'); li.append(el('time', hora(q.f)), el('span', 'Último aviso recibido')); ol.append(li); d.append(ol); caja.append(d); });
+      lista.append(caja);
+    }
+  };
+  let ocupado = false; const act = async () => { if (ocupado) return; ocupado = true; $('act').disabled = true; try { pintar(await traer()); } catch (e) { $('estado').textContent = 'No pude actualizar: ' + e.message; } ocupado = false; $('act').disabled = false; };
+  $('act').addEventListener('click', act); setInterval(() => { if (!document.hidden) act(); }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) act(); }); act();
+})();
+</script>
+</body>
+</html>
